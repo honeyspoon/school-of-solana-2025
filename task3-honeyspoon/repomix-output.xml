@@ -1,0 +1,1348 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+4. Repository files, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+<additional_info>
+
+</additional_info>
+
+</file_summary>
+
+<directory_structure>
+migrations/
+  deploy.ts
+programs/
+  on-chain-vault/
+    src/
+      instructions/
+        deposit.rs
+        initialize.rs
+        mod.rs
+        toggle_lock.rs
+        withdraw.rs
+      errors.rs
+      events.rs
+      lib.rs
+      state.rs
+    Cargo.toml
+    Xargo.toml
+tests/
+  on-chain-vault.ts
+.gitignore
+.prettierignore
+.yarnrc.yml
+Anchor.toml
+Cargo.toml
+package.json
+payer.json
+README.md
+tsconfig.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="migrations/deploy.ts">
+// Migrations are an early feature. Currently, they're nothing more than this
+// single deploy script that's invoked from the CLI, injecting a provider
+// configured from the workspace's Anchor.toml.
+
+const anchor = require("@coral-xyz/anchor");
+
+module.exports = async function (provider) {
+  // Configure client to use the provider.
+  anchor.setProvider(provider);
+
+  // Add your deploy script here.
+};
+</file>
+
+<file path="programs/on-chain-vault/src/state.rs">
+use anchor_lang::prelude::*;
+
+#[account]
+#[derive(InitSpace)]
+pub struct Vault {
+    pub vault_authority: Pubkey,
+    pub locked: bool,
+}
+</file>
+
+<file path="programs/on-chain-vault/Cargo.toml">
+[package]
+name = "on-chain-vault"
+version = "0.1.0"
+description = "Created with Anchor"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "on_chain_vault"
+
+[features]
+no-entrypoint = []
+cpi = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "0.31.1"
+</file>
+
+<file path="programs/on-chain-vault/Xargo.toml">
+[target.bpfel-unknown-unknown.dependencies.std]
+features = []
+</file>
+
+<file path=".gitignore">
+.anchor
+.DS_Store
+target
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+</file>
+
+<file path=".prettierignore">
+.anchor
+.DS_Store
+target
+node_modules
+dist
+build
+test-ledger
+</file>
+
+<file path=".yarnrc.yml">
+nodeLinker: node-modules
+</file>
+
+<file path="Anchor.toml">
+[toolchain]
+
+[features]
+seeds = false
+skip-lint = false
+
+[programs.localnet]
+on_chain_vault = "ARmiAGe6oAEq5BKguHydD3zt2n5PkV2Q5PLA1McuMkJT"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "Localnet"
+wallet = "./payer.json"
+
+[scripts]
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
+</file>
+
+<file path="Cargo.toml">
+[workspace]
+members = [
+    "programs/*"
+]
+resolver = "2"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+
+[profile.release.build-override]
+opt-level = 3
+incremental = false
+codegen-units = 1
+</file>
+
+<file path="package.json">
+{
+    "scripts": {
+        "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
+        "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check"
+    },
+    "dependencies": {
+        "@coral-xyz/anchor": "0.31.1"
+    },
+    "devDependencies": {
+        "@types/bn.js": "^5.1.0",
+        "@types/chai": "^4.3.0",
+        "@types/mocha": "^9.0.0",
+        "chai": "^4.3.4",
+        "mocha": "^9.0.3",
+        "prettier": "^2.6.2",
+        "ts-mocha": "^10.0.0",
+        "typescript": "^4.3.5"
+    }
+}
+</file>
+
+<file path="payer.json">
+[47,221,243,135,97,2,125,134,247,208,57,26,133,125,49,241,72,74,9,48,205,217,99,136,115,87,186,141,178,110,200,31,251,235,61,205,229,232,194,24,63,241,244,134,166,131,199,75,89,52,255,146,91,60,193,203,7,126,36,90,234,210,140,75]
+</file>
+
+<file path="tsconfig.json">
+{
+  "compilerOptions": {
+    "types": [
+      "mocha",
+      "chai"
+    ],
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
+    "lib": [
+      "es2015"
+    ],
+    "module": "commonjs",
+    "target": "es6",
+    "esModuleInterop": true
+  }
+}
+</file>
+
+<file path="programs/on-chain-vault/src/instructions/deposit.rs">
+//-------------------------------------------------------------------------------
+use crate::errors::VaultError;
+use crate::events::DepositEvent;
+use crate::state::Vault;
+///
+/// TASK: Implement the deposit functionality for the on-chain vault
+///
+/// Requirements:
+/// - Verify that the user has enough balance to deposit
+/// - Verify that the vault is not locked
+/// - Transfer lamports from user to vault using CPI (Cross-Program Invocation)
+/// - Emit a deposit event after successful transfer
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+use anchor_lang::solana_program::system_instruction::transfer;
+
+#[derive(Accounts)]
+pub struct Deposit<'info> {
+    #[account(mut)]
+    pub user: Signer<'info>,
+    #[account(mut)]
+    pub vault: Account<'info, Vault>,
+    pub system_program: Program<'info, System>,
+}
+
+pub fn _deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+    let vault = &mut ctx.accounts.vault;
+    let user = &mut ctx.accounts.user;
+
+    if vault.locked {
+        return Err(VaultError::VaultLocked.into());
+    }
+
+    if user.lamports() < amount {
+        return Err(VaultError::InsufficientBalance.into());
+    }
+
+    let ix = transfer(&user.key(), &vault.key(), amount);
+    anchor_lang::solana_program::program::invoke(
+        &ix,
+        &[user.to_account_info(), vault.to_account_info()],
+    )?;
+
+    emit!(DepositEvent {
+        amount,
+        user: user.key(),
+        vault: vault.key(),
+    });
+
+    Ok(())
+}
+</file>
+
+<file path="programs/on-chain-vault/src/instructions/mod.rs">
+mod deposit;
+mod initialize;
+mod toggle_lock;
+mod withdraw;
+
+pub use deposit::*;
+pub use initialize::*;
+pub use toggle_lock::*;
+pub use withdraw::*;
+</file>
+
+<file path="programs/on-chain-vault/src/errors.rs">
+use anchor_lang::prelude::*;
+
+#[error_code]
+pub enum VaultError {
+    #[msg("Vault is locked")]
+    VaultLocked,
+    #[msg("Overflow")]
+    Overflow,
+    #[msg("Insufficient balance")]
+    InsufficientBalance,
+}
+</file>
+
+<file path="programs/on-chain-vault/src/events.rs">
+use anchor_lang::prelude::*;
+
+#[event]
+pub struct InitializeVaultEvent {
+    pub vault: Pubkey,
+    pub vault_authority: Pubkey,
+    pub locked: bool,
+}
+
+#[event]
+pub struct DepositEvent {
+    pub amount: u64,
+    pub user: Pubkey,
+    pub vault: Pubkey,
+}
+
+#[event]
+pub struct WithdrawEvent {
+    pub amount: u64,
+    pub vault_authority: Pubkey,
+    pub vault: Pubkey,
+}
+
+#[event]
+pub struct ToggleLockEvent {
+    pub vault: Pubkey,
+    pub vault_authority: Pubkey,
+    pub locked: bool,
+}
+</file>
+
+<file path="programs/on-chain-vault/src/lib.rs">
+#![allow(unexpected_cfgs)]
+
+//===============================================================================
+///
+/// SOLANA ON-CHAIN VAULT TASK
+///
+/// Your task is to complete the implementation of a Solana on-chain vault program.
+/// The vault allows users to deposit SOL, withdraw SOL (if they're the authority),
+/// and toggle the vault's lock state.
+///
+/// INSTRUCTIONS:
+/// - Only modify code where you find TODO comments
+/// - Follow the requirements specified in each instruction file
+/// - Use the initialize instruction as a reference implementation
+///
+/// GENERAL HINTS:
+/// - Use appropriate errors from errors.rs
+/// - Use appropriate events from events.rs  
+/// - Study account constraints in the initialize instruction
+/// - Imports
+///
+/// GOOD LUCK!
+///
+///===============================================================================
+use anchor_lang::prelude::*;
+mod errors;
+mod events;
+mod instructions;
+mod state;
+
+use instructions::*;
+
+declare_id!("ARmiAGe6oAEq5BKguHydD3zt2n5PkV2Q5PLA1McuMkJT");
+
+#[program]
+pub mod on_chain_vault {
+    use super::*;
+
+    pub fn init_vault(ctx: Context<InitializeVault>, locked: bool) -> Result<()> {
+        _init_vault(ctx, locked)
+    }
+
+    pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+        _deposit(ctx, amount)
+    }
+
+    pub fn withdraw(ctx: Context<Withdraw>, amount: u64) -> Result<()> {
+        _withdraw(ctx, amount)
+    }
+
+    pub fn toggle_lock(ctx: Context<ToggleLock>) -> Result<()> {
+        _toggle_lock(ctx)
+    }
+}
+</file>
+
+<file path="tests/on-chain-vault.ts">
+import * as anchor from "@coral-xyz/anchor";
+import { Program } from "@coral-xyz/anchor";
+import { OnChainVault } from "../target/types/on_chain_vault";
+import { assert } from "chai";
+
+describe("on-chain-vault", async () => {
+  const provider = anchor.AnchorProvider.local();
+  anchor.setProvider(provider);
+
+  const program = anchor.workspace.OnChainVault as Program<OnChainVault>;
+
+  const alice = anchor.web3.Keypair.generate();
+  const bob = anchor.web3.Keypair.generate();
+  const anatoly = anchor.web3.Keypair.generate();
+
+  // Vault PDAs will be derived from the vault authority
+  const getVaultPDA = (vaultAuthority: anchor.web3.PublicKey) => {
+    return anchor.web3.PublicKey.findProgramAddressSync(
+      [Buffer.from("vault"), vaultAuthority.toBuffer()],
+      program.programId
+    );
+  };
+
+  const [vaultAlicePDA] = getVaultPDA(alice.publicKey);
+  const [vaultBobPDA] = getVaultPDA(bob.publicKey);
+  const [vaultAnatolyPDA] = getVaultPDA(anatoly.publicKey);
+
+  it("Initialize Vault Alice (unlocked)", async () => {
+    await airdrop(provider.connection, alice.publicKey);
+
+    const locked = false;
+
+    let txSig = await program.methods.initVault(locked).accounts({
+      vaultAuthority: alice.publicKey,
+      vault: vaultAlicePDA,
+      systemProgram: anchor.web3.SystemProgram.programId,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    const vaultData = await program.account.vault.fetch(vaultAlicePDA);
+    assert.strictEqual(vaultData.vaultAuthority.toString(), alice.publicKey.toString(), "Vault authority should be Alice's public key");
+    assert.strictEqual(vaultData.locked, false, "Vault should be unlocked");
+
+    // Check event was emitted
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "initializeVaultEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.vault.toString(), vaultAlicePDA.toString(), "Event vault should match Alice's vault PDA");
+        assert.strictEqual(event.data.vaultAuthority.toString(), alice.publicKey.toString(), "Event vault authority should be Alice");
+        assert.strictEqual(event.data.locked, false, "Event locked status should be false");
+      }
+    }
+    assert.isTrue(logsEmitted, "InitializeVaultEvent should have been emitted");
+  });
+
+  it("Initialize Vault Bob (locked)", async () => {
+    await airdrop(provider.connection, bob.publicKey);
+
+    const locked = true;
+
+    let txSig = await program.methods.initVault(locked).accounts({
+      vaultAuthority: bob.publicKey,
+      vault: vaultBobPDA,
+      systemProgram: anchor.web3.SystemProgram.programId,
+    }).signers([bob]).rpc({ commitment: "confirmed" });
+
+    const vaultData = await program.account.vault.fetch(vaultBobPDA);
+    assert.strictEqual(vaultData.vaultAuthority.toString(), bob.publicKey.toString(), "Vault authority should be Bob's public key");
+    assert.strictEqual(vaultData.locked, true, "Vault should be locked");
+
+    // Check event was emitted
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "initializeVaultEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.vault.toString(), vaultBobPDA.toString(), "Event vault should match Bob's vault PDA");
+        assert.strictEqual(event.data.vaultAuthority.toString(), bob.publicKey.toString(), "Event vault authority should be Bob");
+        assert.strictEqual(event.data.locked, true, "Event locked status should be true");
+      }
+    }
+    assert.isTrue(logsEmitted, "InitializeVaultEvent should have been emitted");
+  });
+
+  it("Initialize Vault Anatoly (unlocked)", async () => {
+    await airdrop(provider.connection, anatoly.publicKey);
+
+    const locked = false;
+
+    let txSig = await program.methods.initVault(locked).accounts({
+      vaultAuthority: anatoly.publicKey,
+      vault: vaultAnatolyPDA,
+      systemProgram: anchor.web3.SystemProgram.programId,
+    }).signers([anatoly]).rpc({ commitment: "confirmed" });
+
+    const vaultData = await program.account.vault.fetch(vaultAnatolyPDA);
+    assert.strictEqual(vaultData.vaultAuthority.toString(), anatoly.publicKey.toString(), "Vault authority should be Anatoly's public key");
+    assert.strictEqual(vaultData.locked, false, "Vault should be unlocked");
+
+    // Check event was emitted
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "initializeVaultEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.vault.toString(), vaultAnatolyPDA.toString(), "Event vault should match Anatoly's vault PDA");
+        assert.strictEqual(event.data.vaultAuthority.toString(), anatoly.publicKey.toString(), "Event vault authority should be Anatoly");
+        assert.strictEqual(event.data.locked, false, "Event locked status should be false");
+      }
+    }
+    assert.isTrue(logsEmitted, "InitializeVaultEvent should have been emitted");
+  });
+
+  it("Cannot initialize vault twice (Alice tries to initialize again)", async () => {
+    const locked = true;
+
+    let flag = "This should fail";
+    try {
+      await program.methods.initVault(locked).accounts({
+        vaultAuthority: alice.publicKey,
+        vault: vaultAlicePDA,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      }).signers([alice]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      // Should fail because account already exists
+      assert.isTrue(error.toString().includes("already in use") || error.toString().includes("Error"), "Should fail with account already in use error");
+    }
+    assert.strictEqual(flag, "Failed", "Initializing vault twice should fail");
+  });
+
+  it("Cannot initialize vault for someone else", async () => {
+    const charlie = anchor.web3.Keypair.generate();
+    await airdrop(provider.connection, charlie.publicKey);
+
+    const locked = false;
+
+    let flag = "This should fail";
+    try {
+      // Alice trying to initialize a vault for Bob (but Alice signs)
+      await program.methods.initVault(locked).accounts({
+        vaultAuthority: bob.publicKey,
+        vault: vaultBobPDA,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      }).signers([alice]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      // Should fail due to signature mismatch
+      assert.isTrue(error.toString().includes("Error"), "Should fail with signature mismatch error");
+    }
+    assert.strictEqual(flag, "Failed", "Initializing vault for someone else should fail");
+  });
+
+  it("Deposit to Alice's vault", async () => {
+    const depositAmount = 1000000; // 0.001 SOL
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultAlicePDA);
+    const userBalanceBefore = await provider.connection.getBalance(alice.publicKey);
+
+    let txSig = await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+      user: alice.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultAlicePDA);
+    const userBalanceAfter = await provider.connection.getBalance(alice.publicKey);
+
+    // Check balances changed correctly
+    assert.isTrue(vaultBalanceAfter > vaultBalanceBefore, "Vault balance should increase after deposit");
+    assert.isTrue(userBalanceAfter < userBalanceBefore, "User balance should decrease after deposit");
+
+    // Check event was emitted
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "depositEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.amount.toString(), depositAmount.toString(), "Event amount should match deposit amount");
+        assert.strictEqual(event.data.user.toString(), alice.publicKey.toString(), "Event user should be Alice");
+        assert.strictEqual(event.data.vault.toString(), vaultAlicePDA.toString(), "Event vault should be Alice's vault");
+      }
+    }
+    assert.isTrue(logsEmitted, "DepositEvent should have been emitted");
+  });
+
+  it("Cannot deposit to locked vault (Bob's vault)", async () => {
+    const depositAmount = 1000000;
+
+    let flag = "This should fail";
+    try {
+      await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+        user: bob.publicKey,
+        vault: vaultBobPDA,
+      }).signers([bob]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      const err = anchor.AnchorError.parse(error.logs);
+      assert.strictEqual(err.error.errorCode.code, "VaultLocked", "Should fail with VaultLocked error");
+    }
+    assert.strictEqual(flag, "Failed", "Depositing to locked vault should fail");
+  });
+
+  it("Cannot deposit to non-existent vault", async () => {
+    const charlie = anchor.web3.Keypair.generate();
+    await airdrop(provider.connection, charlie.publicKey);
+    const [charlieVaultPDA] = getVaultPDA(charlie.publicKey);
+
+    const depositAmount = 1000000;
+
+    let flag = "This should fail";
+    try {
+      await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+        user: charlie.publicKey,
+        vault: charlieVaultPDA,
+      }).signers([charlie]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      // Should fail because vault doesn't exist
+      assert.isTrue(error.toString().includes("AccountNotInitialized") || error.toString().includes("Error"), "Should fail with AccountNotInitialized error");
+    }
+    assert.strictEqual(flag, "Failed", "Depositing to non-existent vault should fail");
+  });
+
+  it("Cannot deposit more than user balance", async () => {
+    const depositAmount = new anchor.BN("999999999999999999"); // Huge amount
+
+    let flag = "This should fail";
+    try {
+      await program.methods.deposit(depositAmount).accounts({
+        user: alice.publicKey,
+        vault: vaultAlicePDA,
+      }).signers([alice]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      const err = anchor.AnchorError.parse(error.logs);
+      assert.strictEqual(err.error.errorCode.code, "InsufficientBalance", "Should fail with InsufficientBalance error");
+    }
+    assert.strictEqual(flag, "Failed", "Depositing more than user balance should fail");
+  });
+
+  it("Toggle lock on Bob's vault (unlock it)", async () => {
+    let txSig = await program.methods.toggleLock().accounts({
+      vaultAuthority: bob.publicKey,
+      vault: vaultBobPDA,
+    }).signers([bob]).rpc({ commitment: "confirmed" });
+
+    const vaultData = await program.account.vault.fetch(vaultBobPDA);
+    assert.strictEqual(vaultData.locked, false, "Vault should be unlocked after toggle");
+
+    // Check event was emitted
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "toggleLockEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.vault.toString(), vaultBobPDA.toString(), "Event vault should match Bob's vault PDA");
+        assert.strictEqual(event.data.vaultAuthority.toString(), bob.publicKey.toString(), "Event vault authority should be Bob");
+        assert.strictEqual(event.data.locked, false, "Event locked status should be false after unlock");
+      }
+    }
+    assert.isTrue(logsEmitted, "ToggleLockEvent should have been emitted");
+  });
+
+  it("Now can deposit to Bob's vault after unlocking", async () => {
+    const depositAmount = 500000;
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultBobPDA);
+
+    await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+      user: bob.publicKey,
+      vault: vaultBobPDA,
+    }).signers([bob]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultBobPDA);
+    assert.isTrue(vaultBalanceAfter > vaultBalanceBefore, "Vault balance should increase after deposit to unlocked vault");
+  });
+
+  it("Toggle lock on Alice's vault (lock it)", async () => {
+    let txSig = await program.methods.toggleLock().accounts({
+      vaultAuthority: alice.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    const vaultData = await program.account.vault.fetch(vaultAlicePDA);
+    assert.strictEqual(vaultData.locked, true, "Vault should be locked after toggle");
+
+    // Check event was emitted
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "toggleLockEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.vault.toString(), vaultAlicePDA.toString(), "Event vault should match Alice's vault PDA");
+        assert.strictEqual(event.data.vaultAuthority.toString(), alice.publicKey.toString(), "Event vault authority should be Alice");
+        assert.strictEqual(event.data.locked, true, "Event locked status should be true after lock");
+      }
+    }
+    assert.isTrue(logsEmitted, "ToggleLockEvent should have been emitted");
+  });
+
+  it("Cannot deposit to Alice's vault after locking", async () => {
+    const depositAmount = 1000000;
+
+    let flag = "This should fail";
+    try {
+      await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+        user: alice.publicKey,
+        vault: vaultAlicePDA,
+      }).signers([alice]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      const err = anchor.AnchorError.parse(error.logs);
+      assert.strictEqual(err.error.errorCode.code, "VaultLocked", "Should fail with VaultLocked error");
+    }
+    assert.strictEqual(flag, "Failed", "Depositing to locked vault should fail");
+  });
+
+  it("Withdraw from Bob's vault", async () => {
+    const withdrawAmount = 200000;
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultBobPDA);
+    const authorityBalanceBefore = await provider.connection.getBalance(bob.publicKey);
+
+    let txSig = await program.methods.withdraw(new anchor.BN(withdrawAmount)).accounts({
+      vaultAuthority: bob.publicKey,
+      vault: vaultBobPDA,
+    }).signers([bob]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultBobPDA);
+    const authorityBalanceAfter = await provider.connection.getBalance(bob.publicKey);
+
+    // Check balances changed correctly
+    assert.isTrue(vaultBalanceAfter < vaultBalanceBefore, "Vault balance should decrease after withdrawal");
+    assert.isTrue(authorityBalanceAfter > authorityBalanceBefore, "Authority balance should increase after withdrawal");
+
+    // Check event was emitted
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "withdrawEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.amount.toString(), withdrawAmount.toString(), "Event amount should match withdrawal amount");
+        assert.strictEqual(event.data.vaultAuthority.toString(), bob.publicKey.toString(), "Event vault authority should be Bob");
+        assert.strictEqual(event.data.vault.toString(), vaultBobPDA.toString(), "Event vault should be Bob's vault");
+      }
+    }
+    assert.isTrue(logsEmitted, "WithdrawEvent should have been emitted");
+  });
+
+  it("Cannot withdraw from Alice's locked vault", async () => {
+    const withdrawAmount = 100000;
+
+    let flag = "This should fail";
+    try {
+      await program.methods.withdraw(new anchor.BN(withdrawAmount)).accounts({
+        vaultAuthority: alice.publicKey,
+        vault: vaultAlicePDA,
+      }).signers([alice]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      const err = anchor.AnchorError.parse(error.logs);
+      assert.strictEqual(err.error.errorCode.code, "VaultLocked", "Should fail with VaultLocked error");
+    }
+    assert.strictEqual(flag, "Failed", "Withdrawing from locked vault should fail");
+  });
+
+  it("Cannot withdraw from vault without authority", async () => {
+    const withdrawAmount = 100000;
+
+    let flag = "This should fail";
+    try {
+      await program.methods.withdraw(new anchor.BN(withdrawAmount)).accounts({
+        vaultAuthority: alice.publicKey, // Alice trying to withdraw from Bob's vault
+        vault: vaultBobPDA,
+      }).signers([alice]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      // This should fail due to seeds constraint
+      assert.isTrue(error.toString().includes("Error"), "Should fail due to seeds constraint - wrong authority");
+    }
+    assert.strictEqual(flag, "Failed", "Withdrawing without proper authority should fail");
+  });
+
+  it("Cannot withdraw more than vault balance", async () => {
+    const hugeAmount = new anchor.BN("999999999999999999");
+
+    let flag = "This should fail";
+    try {
+      await program.methods.withdraw(hugeAmount).accounts({
+        vaultAuthority: bob.publicKey,
+        vault: vaultBobPDA,
+      }).signers([bob]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      const err = anchor.AnchorError.parse(error.logs);
+      assert.strictEqual(err.error.errorCode.code, "InsufficientBalance", "Should fail with InsufficientBalance error");
+    }
+    assert.strictEqual(flag, "Failed", "Withdrawing more than vault balance should fail");
+  });
+
+  it("Cannot toggle lock without authority", async () => {
+    let flag = "This should fail";
+    try {
+      await program.methods.toggleLock().accounts({
+        vaultAuthority: alice.publicKey, // Alice trying to toggle Bob's vault
+        vault: vaultBobPDA,
+      }).signers([alice]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      // This should fail due to seeds constraint
+      assert.isTrue(error.toString().includes("Error"), "Should fail due to seeds constraint - wrong authority");
+    }
+    assert.strictEqual(flag, "Failed", "Toggling lock without proper authority should fail");
+  });
+
+  it("Cannot toggle lock on non-existent vault", async () => {
+    const charlie = anchor.web3.Keypair.generate();
+    await airdrop(provider.connection, charlie.publicKey);
+    const [charlieVaultPDA] = getVaultPDA(charlie.publicKey);
+
+    let flag = "This should fail";
+    try {
+      await program.methods.toggleLock().accounts({
+        vaultAuthority: charlie.publicKey,
+        vault: charlieVaultPDA,
+      }).signers([charlie]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      // Should fail because vault doesn't exist
+      assert.isTrue(error.toString().includes("AccountNotInitialized") || error.toString().includes("Error"), "Should fail with AccountNotInitialized error");
+    }
+    assert.strictEqual(flag, "Failed", "Toggling lock on non-existent vault should fail");
+  });
+
+  it("Unlock Alice's vault and withdraw", async () => {
+    // First unlock
+    await program.methods.toggleLock().accounts({
+      vaultAuthority: alice.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    const vaultData = await program.account.vault.fetch(vaultAlicePDA);
+    assert.strictEqual(vaultData.locked, false, "Vault should be unlocked after toggle");
+
+    // Then withdraw
+    const withdrawAmount = 500000;
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultAlicePDA);
+
+    await program.methods.withdraw(new anchor.BN(withdrawAmount)).accounts({
+      vaultAuthority: alice.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultAlicePDA);
+    assert.isTrue(vaultBalanceAfter < vaultBalanceBefore, "Vault balance should decrease after withdrawal");
+  });
+
+  it("Deposit to Anatoly's vault", async () => {
+    const depositAmount = 2000000;
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultAnatolyPDA);
+
+    await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+      user: anatoly.publicKey,
+      vault: vaultAnatolyPDA,
+    }).signers([anatoly]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultAnatolyPDA);
+    assert.isTrue(vaultBalanceAfter > vaultBalanceBefore, "Vault balance should increase after deposit");
+  });
+
+  it("Multiple deposits and withdrawals work correctly", async () => {
+    // Multiple deposits
+    await program.methods.deposit(new anchor.BN(100000)).accounts({
+      user: anatoly.publicKey,
+      vault: vaultAnatolyPDA,
+    }).signers([anatoly]).rpc({ commitment: "confirmed" });
+
+    await program.methods.deposit(new anchor.BN(200000)).accounts({
+      user: anatoly.publicKey,
+      vault: vaultAnatolyPDA,
+    }).signers([anatoly]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultAnatolyPDA);
+
+    // Withdraw some
+    await program.methods.withdraw(new anchor.BN(150000)).accounts({
+      vaultAuthority: anatoly.publicKey,
+      vault: vaultAnatolyPDA,
+    }).signers([anatoly]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceFinal = await provider.connection.getBalance(vaultAnatolyPDA);
+    assert.isTrue(vaultBalanceFinal < vaultBalanceAfter, "Vault balance should decrease after withdrawal");
+  });
+
+  it("Cross-user deposits: Alice deposits into Bob's vault", async () => {
+    const depositAmount = 500000;
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultBobPDA);
+    const aliceBalanceBefore = await provider.connection.getBalance(alice.publicKey);
+
+    let txSig = await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+      user: alice.publicKey,
+      vault: vaultBobPDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultBobPDA);
+    const aliceBalanceAfter = await provider.connection.getBalance(alice.publicKey);
+
+    // Check balances changed correctly
+    assert.isTrue(vaultBalanceAfter > vaultBalanceBefore, "Bob's vault balance should increase when Alice deposits");
+    assert.isTrue(aliceBalanceAfter < aliceBalanceBefore, "Alice's balance should decrease when she deposits");
+
+    // Check event was emitted with correct data
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "depositEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.amount.toString(), depositAmount.toString(), "Event amount should match deposit amount");
+        assert.strictEqual(event.data.user.toString(), alice.publicKey.toString(), "Event user should be Alice (the depositor)");
+        assert.strictEqual(event.data.vault.toString(), vaultBobPDA.toString(), "Event vault should be Bob's vault");
+      }
+    }
+    assert.isTrue(logsEmitted, "DepositEvent should have been emitted for cross-user deposit");
+  });
+
+  it("Cross-user deposits: Bob deposits into Anatoly's vault", async () => {
+    const depositAmount = 300000;
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultAnatolyPDA);
+    const bobBalanceBefore = await provider.connection.getBalance(bob.publicKey);
+
+    let txSig = await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+      user: bob.publicKey,
+      vault: vaultAnatolyPDA,
+    }).signers([bob]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultAnatolyPDA);
+    const bobBalanceAfter = await provider.connection.getBalance(bob.publicKey);
+
+    // Check balances changed correctly
+    assert.isTrue(vaultBalanceAfter > vaultBalanceBefore, "Anatoly's vault balance should increase when Bob deposits");
+    assert.isTrue(bobBalanceAfter < bobBalanceBefore, "Bob's balance should decrease when he deposits");
+
+    // Check event was emitted with correct data
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "depositEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.amount.toString(), depositAmount.toString(), "Event amount should match deposit amount");
+        assert.strictEqual(event.data.user.toString(), bob.publicKey.toString(), "Event user should be Bob (the depositor)");
+        assert.strictEqual(event.data.vault.toString(), vaultAnatolyPDA.toString(), "Event vault should be Anatoly's vault");
+      }
+    }
+    assert.isTrue(logsEmitted, "DepositEvent should have been emitted for cross-user deposit");
+  });
+
+  it("Cross-user deposits: Anatoly deposits into Alice's vault (after unlocking)", async () => {
+    const depositAmount = 750000;
+    const vaultBalanceBefore = await provider.connection.getBalance(vaultAlicePDA);
+    const anatolyBalanceBefore = await provider.connection.getBalance(anatoly.publicKey);
+
+    let txSig = await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+      user: anatoly.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([anatoly]).rpc({ commitment: "confirmed" });
+
+    const vaultBalanceAfter = await provider.connection.getBalance(vaultAlicePDA);
+    const anatolyBalanceAfter = await provider.connection.getBalance(anatoly.publicKey);
+
+    // Check balances changed correctly
+    assert.isTrue(vaultBalanceAfter > vaultBalanceBefore, "Alice's vault balance should increase when Anatoly deposits");
+    assert.isTrue(anatolyBalanceAfter < anatolyBalanceBefore, "Anatoly's balance should decrease when he deposits");
+
+    // Check event was emitted with correct data
+    const tx = await provider.connection.getParsedTransaction(txSig, "confirmed");
+    const eventParser = new anchor.EventParser(program.programId, new anchor.BorshCoder(program.idl));
+    const events = eventParser.parseLogs(tx.meta.logMessages);
+
+    let logsEmitted = false;
+    for (let event of events) {
+      if (event.name === "depositEvent") {
+        logsEmitted = true;
+        assert.strictEqual(event.data.amount.toString(), depositAmount.toString(), "Event amount should match deposit amount");
+        assert.strictEqual(event.data.user.toString(), anatoly.publicKey.toString(), "Event user should be Anatoly (the depositor)");
+        assert.strictEqual(event.data.vault.toString(), vaultAlicePDA.toString(), "Event vault should be Alice's vault");
+      }
+    }
+    assert.isTrue(logsEmitted, "DepositEvent should have been emitted for cross-user deposit");
+  });
+
+  it("Cannot cross-deposit into locked vault", async () => {
+    // Lock Alice's vault again
+    await program.methods.toggleLock().accounts({
+      vaultAuthority: alice.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    const depositAmount = 100000;
+
+    let flag = "This should fail";
+    try {
+      await program.methods.deposit(new anchor.BN(depositAmount)).accounts({
+        user: bob.publicKey, // Bob trying to deposit
+        vault: vaultAlicePDA, // Into Alice's locked vault
+      }).signers([bob]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      const err = anchor.AnchorError.parse(error.logs);
+      assert.strictEqual(err.error.errorCode.code, "VaultLocked", "Should fail with VaultLocked error");
+    }
+    assert.strictEqual(flag, "Failed", "Cross-depositing into locked vault should fail");
+  });
+
+  it("Only vault authority can withdraw (not depositors)", async () => {
+    // Unlock Alice's vault for this test
+    await program.methods.toggleLock().accounts({
+      vaultAuthority: alice.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+
+    // Bob deposits into Alice's vault
+    await program.methods.deposit(new anchor.BN(200000)).accounts({
+      user: bob.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([bob]).rpc({ commitment: "confirmed" });
+
+    // Bob tries to withdraw from Alice's vault (should fail)
+    const withdrawAmount = 100000;
+    let flag = "This should fail";
+    try {
+      await program.methods.withdraw(new anchor.BN(withdrawAmount)).accounts({
+        vaultAuthority: bob.publicKey, // Bob trying to withdraw
+        vault: vaultAlicePDA, // From Alice's vault (but Bob deposited)
+      }).signers([bob]).rpc({ commitment: "confirmed" });
+    } catch (error) {
+      flag = "Failed";
+      // Should fail due to seeds constraint - Bob is not the vault authority
+      assert.isTrue(error.toString().includes("Error"), "Should fail due to seeds constraint - Bob is not vault authority");
+    }
+    assert.strictEqual(flag, "Failed", "Non-authority should not be able to withdraw even if they deposited");
+
+    // But Alice (vault authority) can withdraw
+    await program.methods.withdraw(new anchor.BN(withdrawAmount)).accounts({
+      vaultAuthority: alice.publicKey,
+      vault: vaultAlicePDA,
+    }).signers([alice]).rpc({ commitment: "confirmed" });
+  });
+});
+
+async function airdrop(connection: any, address: any, amount = 100 * anchor.web3.LAMPORTS_PER_SOL) {
+  await connection.confirmTransaction(await connection.requestAirdrop(address, amount), "confirmed");
+}
+</file>
+
+<file path="README.md">
+[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/HUvsoHpH)
+![School of Solana](https://github.com/Ackee-Blockchain/school-of-solana/blob/master/.banner/banner.png?raw=true)
+
+Welcome to **Task 3** of the **School of Solana Season 8**.
+
+## 📚Task 3
+In the previous tasks, you were introduced to Solana basics and Rust. The goal of this 
+task is to connect these elements and work with Rust on Solana. You will become familiar 
+with the basic structure of Solana programs and learn how programming on Solana is done.
+
+You'll implement an **on-chain vault program** that allows users to deposit SOL, withdraw SOL (if they're the vault authority), and toggle the vault's lock state. The vault demonstrates core Solana concepts including **Program Derived Addresses (PDAs)**, **Cross-Program Invocations (CPIs)**, **account validation**, and **state management**.
+
+## Task Overview
+
+Your task is to complete the implementation of three key instructions in the vault program:
+
+- **`deposit`** - Allow users to deposit SOL into any vault (if unlocked)
+- **`withdraw`** - Allow vault authorities to withdraw SOL from their vaults (if unlocked)  
+- **`toggle_lock`** - Allow vault authorities to lock/unlock their vaults
+
+The `initialize` instruction is fully implemented and serves as a reference for understanding Anchor patterns and Solana program structure.
+
+## Project Structure
+
+Your workspace contains these key files in the `programs/on-chain-vault/src` directory:
+
+- **`lib.rs`** - Main program module with task instructions
+- **`instructions/`** - Instruction implementations
+  - **`initialize.rs`** - Reference implementation
+  - **`deposit.rs`** - Deposit implementation
+  - **`withdraw.rs`** - Withdraw implementation
+  - **`toggle_lock.rs`** - Toggle lock implementation
+- **`state.rs`** - Vault account structure
+- **`errors.rs`** - Custom error definitions
+- **`events.rs`** - Event definitions
+
+## Submission Process
+
+1. Complete the **TODO sections** in the instruction files.
+2. Test your solution using the provided test suite.
+3. To submit your answers, push your changes to the **main** branch in **this** repository.
+
+>[!IMPORTANT]
+>**Only modify code where you find TODO comments.** Do not commit changes to other files as it can make the evaluation process more difficult.
+
+### Deadline
+The deadline for this task is **Wednesday, October 29th, at 23:59 UTC**.
+
+>[!CAUTION]
+>Note that we will not accept submissions after the deadline.
+
+## Evaluation Criteria
+
+>[!IMPORTANT]
+>Your submission must pass **100%** of the provided test suite in order to pass this task.
+
+## Getting Started
+
+### Prerequisites
+For this task you need:
+- [Rust installed](https://www.rust-lang.org/tools/install)
+    - Make sure to use stable version:
+    ```bash
+    rustup default stable
+    ```
+- [Solana installed](https://docs.solana.com/cli/install-solana-cli-tools)
+    - Use v2.2.12
+    - After you have Solana-CLI installed, you can switch between versions using:
+    ```bash
+    agave-install init 2.2.12
+    ```
+
+- [Anchor installed](https://www.anchor-lang.com/docs/installation)
+    - Use v0.31.1
+    - After you have Anchor installed, you can switch between versions using:
+    ```bash
+    avm use 0.31.1
+    ```
+
+### Development Commands
+
+**Install dependencies:**
+```bash
+yarn install
+```
+
+**Build the project:**
+```bash
+anchor build
+```
+
+**Test your implementation:**
+```bash
+anchor test
+```
+
+### Hints and Useful Links
+
+[Anchor Framework Documentation](https://www.anchor-lang.com/)
+
+-----
+
+### Need help?
+>[!TIP]
+>If you have any questions, feel free to reach out to us on [Discord](https://discord.gg/z3JVuZyFnp).
+</file>
+
+<file path="programs/on-chain-vault/src/instructions/initialize.rs">
+//-------------------------------------------------------------------------------
+use crate::events::InitializeVaultEvent;
+use crate::state::Vault;
+///
+/// REFERENCE IMPLEMENTATION: Initialize Vault Instruction
+///
+/// This instruction is fully implemented and serves as an example for you to study
+/// when implementing the other instructions (deposit, withdraw, toggle_lock).
+///
+/// Key Concepts Demonstrated:
+/// - Account constraints and validation using #[account(...)] attributes
+/// - PDA (Program Derived Address) creation with seeds and bump
+/// - Account initialization with proper space allocation
+/// - Event emission after successful operations
+///
+/// Use this as your reference when implementing the TODO instructions!
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+
+#[derive(Accounts)]
+pub struct InitializeVault<'info> {
+    #[account(mut)]
+    pub vault_authority: Signer<'info>,
+    #[account(
+        init, 
+        payer = vault_authority, 
+        // space = discriminant + account size
+        space = 8 + Vault::INIT_SPACE,
+        seeds = [b"vault", vault_authority.key().as_ref()],
+        bump
+    )]
+    pub vault: Account<'info, Vault>,
+    pub system_program: Program<'info, System>,
+}
+
+pub fn _init_vault(ctx: Context<InitializeVault>, locked: bool) -> Result<()> {
+    let vault = &mut ctx.accounts.vault;
+
+    vault.vault_authority = ctx.accounts.vault_authority.key();
+    vault.locked = locked;
+
+    emit!(InitializeVaultEvent {
+        vault: vault.key(),
+        vault_authority: vault.vault_authority,
+        locked,
+    });
+
+    Ok(())
+}
+</file>
+
+<file path="programs/on-chain-vault/src/instructions/toggle_lock.rs">
+//-------------------------------------------------------------------------------
+///
+/// TASK: Implement the toggle lock functionality for the on-chain vault
+///
+/// Requirements:
+/// - Toggle the locked state of the vault (locked becomes unlocked, unlocked becomes locked)
+/// - Only the vault authority should be able to toggle the lock
+/// - Emit a toggle lock event after successful state change
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+
+use crate::{events::ToggleLockEvent, state::Vault};
+
+#[derive(Accounts)]
+pub struct ToggleLock<'info> {
+    #[account(mut)]
+    pub vault_authority: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [b"vault", vault_authority.key().as_ref()],
+        bump
+    )]
+    pub vault: Account<'info, Vault>,
+}
+
+pub fn _toggle_lock(ctx: Context<ToggleLock>) -> Result<()> {
+    let vault = &mut ctx.accounts.vault;
+
+    vault.locked = !vault.locked;
+
+    emit!(ToggleLockEvent {
+        vault: vault.key(),
+        vault_authority: vault.vault_authority,
+        locked: vault.locked,
+    });
+
+    Ok(())
+}
+</file>
+
+<file path="programs/on-chain-vault/src/instructions/withdraw.rs">
+use crate::errors::VaultError;
+//-------------------------------------------------------------------------------
+use crate::events::WithdrawEvent;
+use crate::state::Vault;
+///
+/// TASK: Implement the withdraw functionality for the on-chain vault
+///
+/// Requirements:
+/// - Verify that the vault is not locked
+/// - Verify that the vault has enough balance to withdraw
+/// - Transfer lamports from vault to vault authority
+/// - Emit a withdraw event after successful transfer
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+use anchor_lang::solana_program::system_instruction::transfer;
+
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+    #[account(mut)]
+    pub vault_authority: Signer<'info>,
+    #[account(
+        mut, 
+        seeds = [b"vault", vault_authority.key().as_ref()],
+        bump
+    )]
+    pub vault: Account<'info, Vault>,
+}
+
+pub fn _withdraw(ctx: Context<Withdraw>, amount: u64) -> Result<()> {
+    let vault = &mut ctx.accounts.vault;
+    let vault_authority = &mut ctx.accounts.vault_authority;
+
+    if vault.locked {
+        return Err(VaultError::VaultLocked.into());
+    }
+
+    if amount > vault.get_lamports() {
+        return Err(VaultError::InsufficientBalance.into());
+    }
+
+    vault.sub_lamports(amount)?;
+    vault_authority.add_lamports(amount)?;
+
+    emit!(WithdrawEvent {
+        amount,
+        vault_authority: vault.vault_authority,
+        vault: vault.key(),
+    });
+
+    Ok(())
+}
+</file>
+
+</files>

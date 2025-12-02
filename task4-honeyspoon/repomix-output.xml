@@ -1,0 +1,1738 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+4. Repository files, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+<additional_info>
+
+</additional_info>
+
+</file_summary>
+
+<directory_structure>
+migrations/
+  deploy.ts
+programs/
+  twitter/
+    src/
+      instructions/
+        add_comment.rs
+        add_reaction.rs
+        initialize_tweet.rs
+        mod.rs
+        remove_comment.rs
+        remove_reaction.rs
+      errors.rs
+      lib.rs
+      states.rs
+    Cargo.toml
+    Xargo.toml
+tests/
+  twitter.ts
+.gitignore
+.yarnrc.yml
+Anchor.toml
+Cargo.toml
+package.json
+payer.json
+README.md
+tsconfig.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="migrations/deploy.ts">
+// Migrations are an early feature. Currently, they're nothing more than this
+// single deploy script that's invoked from the CLI, injecting a provider
+// configured from the workspace's Anchor.toml.
+
+const anchor = require("@coral-xyz/anchor");
+
+module.exports = async function (provider) {
+  // Configure client to use the provider.
+  anchor.setProvider(provider);
+
+  // Add your deploy script here.
+};
+</file>
+
+<file path="programs/twitter/src/instructions/mod.rs">
+pub use initialize_tweet::*;
+pub mod initialize_tweet;
+
+pub use add_reaction::*;
+pub mod add_reaction;
+
+pub use remove_reaction::*;
+pub mod remove_reaction;
+
+pub use add_comment::*;
+pub mod add_comment;
+
+pub use remove_comment::*;
+pub mod remove_comment;
+</file>
+
+<file path="programs/twitter/src/errors.rs">
+use anchor_lang::prelude::*;
+
+#[error_code]
+pub enum TwitterError {
+    #[msg("Cannot initialize, topic too long")]
+    TopicTooLong,
+    #[msg("Cannot initialize, content too long")]
+    ContentTooLong,
+    #[msg("Maximum number of Likes Reached")]
+    MaxLikesReached,
+    #[msg("Maximum number of Dislikes Reached")]
+    MaxDislikesReached,
+    #[msg("Minimum number of Likes Reached")]
+    MinLikesReached,
+    #[msg("Minimum number of Dislikes Reached")]
+    MinDislikesReached,
+    #[msg("Comment too Long")]
+    CommentTooLong,
+}
+</file>
+
+<file path="programs/twitter/src/states.rs">
+use anchor_lang::prelude::*;
+
+pub const TOPIC_LENGTH: usize = 32;
+pub const CONTENT_LENGTH: usize = 500;
+pub const COMMENT_LENGTH: usize = 500;
+
+pub const TWEET_SEED: &str = "TWEET_SEED";
+pub const TWEET_REACTION_SEED: &str = "TWEET_REACTION_SEED";
+pub const COMMENT_SEED: &str = "COMMENT_SEED";
+
+#[derive(AnchorDeserialize, AnchorSerialize, Clone, InitSpace)]
+pub enum ReactionType {
+    Like,
+    Dislike,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct Tweet {
+    pub tweet_author: Pubkey,
+    #[max_len(TOPIC_LENGTH)]
+    pub topic: String,
+    #[max_len(CONTENT_LENGTH)]
+    pub content: String,
+    pub likes: u64,
+    pub dislikes: u64,
+    pub bump: u8,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct Reaction {
+    pub reaction_author: Pubkey,
+    pub parent_tweet: Pubkey,
+    pub reaction: ReactionType,
+    pub bump: u8,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct Comment {
+    pub comment_author: Pubkey,
+    pub parent_tweet: Pubkey,
+    #[max_len(COMMENT_LENGTH)]
+    pub content: String,
+    pub bump: u8,
+}
+</file>
+
+<file path="programs/twitter/Cargo.toml">
+[package]
+name = "twitter"
+version = "0.1.0"
+description = "Created with Anchor"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "twitter"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+default = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "0.31.1"
+</file>
+
+<file path="programs/twitter/Xargo.toml">
+[target.bpfel-unknown-unknown.dependencies.std]
+features = []
+</file>
+
+<file path="tests/twitter.ts">
+import * as anchor from "@coral-xyz/anchor";
+import { Program } from "@coral-xyz/anchor";
+import { Twitter } from "../target/types/twitter";
+import { PublicKey } from '@solana/web3.js';
+import { assert } from "chai";
+import crypto from "crypto";
+
+
+const TWEET_SEED = "TWEET_SEED";
+const TWEET_REACTION = "TWEET_REACTION_SEED";
+const COMMENT_SEED = "COMMENT_SEED";
+
+describe("twitter", () => {
+  const provider = anchor.AnchorProvider.env();
+  anchor.setProvider(provider);
+
+  const program = anchor.workspace.Twitter as Program<Twitter>;
+
+  const bob = anchor.web3.Keypair.generate();
+  const alice = anchor.web3.Keypair.generate();
+  const charlie = anchor.web3.Keypair.generate();
+
+  const topic_bob1 = "Hello There";
+  const content_bob1 = "This is my first tweet on this app, I like it here!"
+
+  const topic_bob2 = "This Topic is too long bla bla bla bla bla bla bla bla bla bla bla bla";
+  const content_bob2 = "This topic is too long , but I wanna try it !!"
+
+  const topic_bob3 = "We have content too long";
+  const content = "ten bytes!"
+  let content_500_bytes = content.repeat(50);
+  const content_bob3 = content_500_bytes + "+1"
+
+  const topic_bob4 = "I don`t like Alice";
+  const content_bob4 = "I bet Alice will dislikes this!";
+
+  const comment_tmp = "I don`t like you Bob!"
+  const comment_alice1 = comment_tmp.repeat(24);
+
+  const comment_alice2 = "I dont`t like you Bob. It is enough if I say it once"
+
+  const topic_edge_case = "A".repeat(32);
+  const content_edge_case = "B".repeat(500);
+  const empty_topic = "";
+  const empty_content = "";
+  const single_char_topic = "X";
+  const single_char_content = "Y";
+  const unicode_topic = "🚀 Crypto";
+  const unicode_content = "Testing with emojis 🎉✨🔥";
+
+  describe("Initialize Tweet", async () => {
+    it("Should successfully initialize a tweet with valid topic and content", async () => {
+      await airdrop(provider.connection, bob.publicKey);
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+
+      await program.methods.initialize(topic_bob1, content_bob1).accounts(
+        {
+          tweetAuthority: bob.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob1, content_bob1, 0, 0, tweet_bump
+      )
+    });
+
+    it("Should successfully initialize tweet with exactly 32-byte topic (boundary test)", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_edge_case, bob.publicKey, program.programId);
+
+      await program.methods.initialize(topic_edge_case, content_bob1).accounts(
+        {
+          tweetAuthority: bob.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_edge_case, content_bob1, 0, 0, tweet_bump
+      )
+    });
+
+    it("Should successfully initialize tweet with exactly 500-byte content (boundary test)", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress("EdgeContent", bob.publicKey, program.programId);
+
+      await program.methods.initialize("EdgeContent", content_edge_case).accounts(
+        {
+          tweetAuthority: bob.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, "EdgeContent", content_edge_case, 0, 0, tweet_bump
+      )
+    });
+
+    it("Should successfully initialize tweet with empty content", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress("EmptyContent", bob.publicKey, program.programId);
+
+      await program.methods.initialize("EmptyContent", empty_content).accounts(
+        {
+          tweetAuthority: bob.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, "EmptyContent", empty_content, 0, 0, tweet_bump
+      )
+    });
+
+    it("Should successfully initialize tweet with single character topic and content", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(single_char_topic, bob.publicKey, program.programId);
+
+      await program.methods.initialize(single_char_topic, single_char_content).accounts(
+        {
+          tweetAuthority: bob.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, single_char_topic, single_char_content, 0, 0, tweet_bump
+      )
+    });
+
+    it("Should successfully initialize tweet with unicode characters and emojis", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(unicode_topic, bob.publicKey, program.programId);
+
+      await program.methods.initialize(unicode_topic, unicode_content).accounts(
+        {
+          tweetAuthority: bob.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, unicode_topic, unicode_content, 0, 0, tweet_bump
+      )
+    });
+
+    it("Should fail to initialize tweet when topic exceeds 32 bytes", async () => {
+
+      let should_fail = "This Should Fail"
+      try {
+        const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob2, bob.publicKey, program.programId);
+
+        await program.methods.initialize(topic_bob2, content_bob2).accounts(
+          {
+            tweetAuthority: bob.publicKey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([bob]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        assert.strictEqual(error.message, "Max seed length exceeded", "Expected 'Max seed length exceeded' error for topic longer than 32 bytes");
+        should_fail = "Failed"
+      }
+      assert.strictEqual(should_fail, "Failed", "Tweet initialization should have failed with topic longer than 32 bytes")
+    });
+
+    it("Should fail to initialize tweet when content exceeds 500 bytes", async () => {
+      let should_fail = "This Should Fail"
+      try {
+        const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob3, bob.publicKey, program.programId);
+
+        await program.methods.initialize(topic_bob3, content_bob3).accounts(
+          {
+            tweetAuthority: bob.publicKey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([bob]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        const err = anchor.AnchorError.parse(error.logs);
+        assert.strictEqual(err.error.errorCode.code, "ContentTooLong", "Expected 'ContentTooLong' error for content longer than 500 bytes");
+        should_fail = "Failed"
+      }
+      assert.strictEqual(should_fail, "Failed", "Tweet initialization should have failed with content longer than 500 bytes")
+    });
+
+    it("Should fail to initialize duplicate tweet with same topic and author", async () => {
+      let should_fail = "This Should Fail"
+      try {
+        const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+
+        await program.methods.initialize(topic_bob1, "Different content").accounts(
+          {
+            tweetAuthority: bob.publicKey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([bob]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(SolanaError.contains(error.logs, "already in use"), "Expected 'already in use' error for duplicate tweet with same topic and author")
+      }
+      assert.strictEqual(should_fail, "Failed", "Tweet initialization should have failed when trying to create duplicate tweet with same topic and author")
+    });
+
+    it("Should successfully initialize second tweet with different topic for same author", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+
+      await program.methods.initialize(topic_bob4, content_bob4).accounts(
+        {
+          tweetAuthority: bob.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob4, content_bob4, 0, 0, tweet_bump
+      )
+    });
+
+    it("Should allow different users to create tweets with same topic", async () => {
+      await airdrop(provider.connection, charlie.publicKey);
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, charlie.publicKey, program.programId);
+
+      await program.methods.initialize(topic_bob1, "Charlie's version").accounts(
+        {
+          tweetAuthority: charlie.publicKey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([charlie]).rpc({ commitment: "confirmed" })
+
+      await checkTweet(
+        program, tweet_pkey, charlie.publicKey, topic_bob1, "Charlie's version", 0, 0, tweet_bump
+      )
+    });
+  });
+
+  describe("Add Reaction", async () => {
+    it("Should successfully add like reaction to tweet", async () => {
+      await airdrop(provider.connection, alice.publicKey);
+
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.likeTweet().accounts(
+        {
+          reactionAuthor: alice.publicKey,
+          tweetReaction: reaction_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob1, content_bob1, 1, 0, tweet_bump
+      )
+      await checkReaction(
+        program, reaction_pkey, alice.publicKey, tweet_pkey, reaction_bump
+      )
+    });
+
+    it("Should correctly set reaction type to 'like' enum variant", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      let reactionData = await program.account.reaction.fetch(reaction_pkey);
+      assert.deepEqual(reactionData.reaction, { like: {} }, "Reaction type should be set to 'like' enum variant");
+    });
+
+    it("Should fail when attempting to like the same tweet twice", async () => {
+
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.likeTweet().accounts(
+          {
+            reactionAuthor: alice.publicKey,
+            tweetReaction: reaction_pkey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(SolanaError.contains(error.logs, "already in use"), "Expected 'already in use' error when trying to like the same tweet twice")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to like the same tweet twice");
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob1, content_bob1, 1, 0, tweet_bump
+      )
+    });
+
+    it("Should fail when attempting to dislike a tweet that is already liked", async () => {
+
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.dislikeTweet().accounts(
+          {
+            reactionAuthor: alice.publicKey,
+            tweetReaction: reaction_pkey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(SolanaError.contains(error.logs, "already in use"), "Expected 'already in use' error when trying to dislike a tweet that is already liked")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to dislike a tweet that is already liked (reaction account already exists)");
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob1, content_bob1, 1, 0, tweet_bump
+      )
+    });
+
+    it("Should successfully add dislike reaction to different tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.dislikeTweet().accounts(
+        {
+          reactionAuthor: alice.publicKey,
+          tweetReaction: reaction_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob4, content_bob4, 0, 1, tweet_bump
+      )
+      await checkReaction(
+        program, reaction_pkey, alice.publicKey, tweet_pkey, reaction_bump
+      )
+
+    });
+
+    it("Should correctly set reaction type to 'dislike' enum variant", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      let reactionData = await program.account.reaction.fetch(reaction_pkey);
+      assert.deepEqual(reactionData.reaction, { dislike: {} }, "Reaction type should be set to 'dislike' enum variant");
+    });
+
+    it("Should fail when attempting to dislike the same tweet twice", async () => {
+
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.dislikeTweet().accounts(
+          {
+            reactionAuthor: alice.publicKey,
+            tweetReaction: reaction_pkey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(SolanaError.contains(error.logs, "already in use"), "Expected 'already in use' error when trying to dislike the same tweet twice")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to dislike the same tweet twice");
+
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob4, content_bob4, 0, 1, tweet_bump
+      )
+
+      try {
+        await program.methods.likeTweet().accounts(
+          {
+            reactionAuthor: alice.publicKey,
+            tweetReaction: reaction_pkey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(SolanaError.contains(error.logs, "already in use"), "Expected 'already in use' error when trying to like a tweet that is already disliked")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to like a tweet that is already disliked (reaction account already exists)");
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob4, content_bob4, 0, 1, tweet_bump
+      )
+    });
+
+    it("Should allow multiple users to react to the same tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(charlie.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.likeTweet().accounts(
+        {
+          reactionAuthor: charlie.publicKey,
+          tweetReaction: reaction_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([charlie]).rpc({ commitment: "confirmed" })
+
+      // Tweet should now have 2 likes (Alice + Charlie)
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob1, content_bob1, 2, 0, tweet_bump
+      )
+      await checkReaction(
+        program, reaction_pkey, charlie.publicKey, tweet_pkey, reaction_bump
+      )
+    });
+
+    it("Should fail when attempting to react to non-existent tweet", async () => {
+      const [fake_tweet_pkey, fake_tweet_bump] = getTweetAddress("NonExistent", bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, fake_tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.likeTweet().accounts(
+          {
+            reactionAuthor: alice.publicKey,
+            tweetReaction: reaction_pkey,
+            tweet: fake_tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(error.message.includes("Account does not exist") || error.message.includes("AccountNotInitialized"), "Expected account not found error when trying to react to non-existent tweet")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to react to a non-existent tweet");
+    });
+  });
+
+  describe("Remove Reaction", async () => {
+    it("Should successfully remove existing reaction from tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.reactionRemove().accounts(
+        {
+          reactionAuthor: alice.publicKey,
+          tweetReaction: reaction_pkey,
+          tweet: tweet_pkey,
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob4, content_bob4, 0, 0, tweet_bump
+      )
+
+    });
+
+    it("Should properly delete reaction account after removal", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail"
+      try {
+        let reactionData = await program.account.reaction.fetch(reaction_pkey);
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(error.message.includes("Account does not exist or has no data"), "Reaction account should be deleted after removal")
+      }
+      assert.strictEqual(should_fail, "Failed", "Reaction account should not exist after being removed")
+    });
+
+    it("Should allow adding new reaction after previous reaction was removed", async () => {
+
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.likeTweet().accounts(
+        {
+          reactionAuthor: alice.publicKey,
+          tweetReaction: reaction_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob4, content_bob4, 1, 0, tweet_bump
+      )
+      await checkReaction(
+        program, reaction_pkey, alice.publicKey, tweet_pkey, reaction_bump
+      )
+
+    });
+
+    it("Should fail when attempting to remove non-existent reaction", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, charlie.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(bob.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.reactionRemove().accounts(
+          {
+            reactionAuthor: bob.publicKey,
+            tweetReaction: reaction_pkey,
+            tweet: tweet_pkey,
+          }
+        ).signers([bob]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(error.message.includes("Account does not exist") || error.message.includes("AccountNotInitialized"), "Expected account not found error when trying to remove non-existent reaction")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to remove a non-existent reaction");
+    });
+
+    it("Should fail when attempting to remove another user's reaction", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(charlie.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.reactionRemove().accounts(
+          {
+            reactionAuthor: alice.publicKey, // Alice trying to remove Charlie's reaction
+            tweetReaction: reaction_pkey,
+            tweet: tweet_pkey,
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        // This should fail due to account constraint mismatch
+        assert.isTrue(error.message.includes("constraint") || error.message.includes("seeds"), "Expected constraint or seeds error when trying to remove someone else's reaction")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to remove someone else's reaction (authorization check)");
+    });
+  });
+
+  describe("Add Comment", async () => {
+    it("Should fail when attempting to add comment exceeding length limit", async () => {
+
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [comment_pkey, comment_bump] = getCommentAddress(comment_alice1, alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This Should Fail"
+      try {
+        await program.methods.commentTweet(comment_alice1).accounts(
+          {
+            commentAuthor: alice.publicKey,
+            comment: comment_pkey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        const err = anchor.AnchorError.parse(error.logs);
+        assert.strictEqual(err.error.errorCode.code, "CommentTooLong", "Expected 'CommentTooLong' error for comment longer than 500 bytes");
+        should_fail = "Failed"
+      }
+      assert.strictEqual(should_fail, "Failed", "Comment creation should have failed with comment longer than 500 bytes")
+
+    });
+
+    it("Should successfully add comment with valid length to tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [comment_pkey, comment_bump] = getCommentAddress(comment_alice2, alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.commentTweet(comment_alice2).accounts(
+        {
+          commentAuthor: alice.publicKey,
+          comment: comment_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+      await checkComment(
+        program, comment_pkey, alice.publicKey, tweet_pkey, comment_alice2, comment_bump
+      )
+    });
+
+    it("Should successfully add comment with exactly 500 characters (boundary test)", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const max_comment = "C".repeat(500);
+      const [comment_pkey, comment_bump] = getCommentAddress(max_comment, alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.commentTweet(max_comment).accounts(
+        {
+          commentAuthor: alice.publicKey,
+          comment: comment_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+
+      await checkComment(
+        program, comment_pkey, alice.publicKey, tweet_pkey, max_comment, comment_bump
+      )
+    });
+
+    it("Should successfully add empty comment to tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const empty_comment = "";
+      const [comment_pkey, comment_bump] = getCommentAddress(empty_comment, alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.commentTweet(empty_comment).accounts(
+        {
+          commentAuthor: alice.publicKey,
+          comment: comment_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+
+      await checkComment(
+        program, comment_pkey, alice.publicKey, tweet_pkey, empty_comment, comment_bump
+      )
+    });
+
+    it("Should successfully add comment with unicode characters and emojis", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const unicode_comment = "Great tweet! 🎉✨ Love it! 💯";
+      const [comment_pkey, comment_bump] = getCommentAddress(unicode_comment, alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.commentTweet(unicode_comment).accounts(
+        {
+          commentAuthor: alice.publicKey,
+          comment: comment_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+
+      await checkComment(
+        program, comment_pkey, alice.publicKey, tweet_pkey, unicode_comment, comment_bump
+      )
+    });
+
+    it("Should allow multiple users to comment on the same tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const charlie_comment = "Charlie's comment here";
+      const [comment_pkey, comment_bump] = getCommentAddress(charlie_comment, charlie.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.commentTweet(charlie_comment).accounts(
+        {
+          commentAuthor: charlie.publicKey,
+          comment: comment_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([charlie]).rpc({ commitment: "confirmed" })
+
+      await checkComment(
+        program, comment_pkey, charlie.publicKey, tweet_pkey, charlie_comment, comment_bump
+      )
+    });
+
+    it("Should fail when attempting to comment on non-existent tweet", async () => {
+      const [fake_tweet_pkey, fake_tweet_bump] = getTweetAddress("FakeTweet", bob.publicKey, program.programId);
+      const test_comment = "This should fail";
+      const [comment_pkey, comment_bump] = getCommentAddress(test_comment, alice.publicKey, fake_tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.commentTweet(test_comment).accounts(
+          {
+            commentAuthor: alice.publicKey,
+            comment: comment_pkey,
+            tweet: fake_tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(error.message.includes("Account does not exist") || error.message.includes("AccountNotInitialized"), "Expected account not found error when trying to comment on non-existent tweet")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to comment on a non-existent tweet");
+    });
+
+    it("Should fail when attempting to create duplicate comment with same content", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [comment_pkey, comment_bump] = getCommentAddress(comment_alice2, alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.commentTweet(comment_alice2).accounts(
+          {
+            commentAuthor: alice.publicKey,
+            comment: comment_pkey,
+            tweet: tweet_pkey,
+            systemProgram: anchor.web3.SystemProgram.programId
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(SolanaError.contains(error.logs, "already in use"), "Expected 'already in use' error when trying to create duplicate comment")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to create duplicate comment with same content from same user");
+    });
+  });
+
+  describe("Remove Comment", async () => {
+    it("Should successfully remove existing comment from tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [comment_pkey, comment_bump] = getCommentAddress(comment_alice2, alice.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.commentRemove().accounts(
+        {
+          commentAuthor: alice.publicKey,
+          comment: comment_pkey,
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+
+      let thisShouldFail = "This should fail"
+      try {
+        let commentData = await program.account.comment.fetch(comment_pkey);
+      } catch (error) {
+        thisShouldFail = "Failed"
+        assert.isTrue(error.message.includes("Account does not exist or has no data"), "Comment account should be deleted after removal")
+      }
+      assert.strictEqual(thisShouldFail, "Failed", "Comment account should not exist after being removed")
+
+    });
+
+    it("Should fail when attempting to remove non-existent comment", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const fake_comment = "This comment doesn't exist";
+      const [comment_pkey, comment_bump] = getCommentAddress(fake_comment, alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.commentRemove().accounts(
+          {
+            commentAuthor: alice.publicKey,
+            comment: comment_pkey,
+          }
+        ).signers([alice]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(error.message.includes("Account does not exist") || error.message.includes("AccountNotInitialized"), "Expected account not found error when trying to remove non-existent comment")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to remove a non-existent comment");
+    });
+
+    it("Should fail when attempting to remove another user's comment", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const unicode_comment = "Great tweet! 🎉✨ Love it! 💯";
+      const [comment_pkey, comment_bump] = getCommentAddress(unicode_comment, alice.publicKey, tweet_pkey, program.programId);
+
+      let should_fail = "This should fail";
+      try {
+        await program.methods.commentRemove().accounts(
+          {
+            commentAuthor: charlie.publicKey, // Charlie trying to remove Alice's comment
+            comment: comment_pkey,
+          }
+        ).signers([charlie]).rpc({ commitment: "confirmed" })
+      } catch (error) {
+        should_fail = "Failed"
+        assert.isTrue(error.message.includes("constraint") || error.message.includes("seeds"), "Expected constraint or seeds error when trying to remove someone else's comment")
+      }
+      assert.strictEqual(should_fail, "Failed", "Should not be able to remove someone else's comment (authorization check)");
+    });
+
+    it("Should allow recreating comment with same content after deletion", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      const [comment_pkey, comment_bump] = getCommentAddress(comment_alice2, alice.publicKey, tweet_pkey, program.programId);
+
+      // Recreate the same comment that was deleted
+      await program.methods.commentTweet(comment_alice2).accounts(
+        {
+          commentAuthor: alice.publicKey,
+          comment: comment_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([alice]).rpc({ commitment: "confirmed" })
+
+      await checkComment(
+        program, comment_pkey, alice.publicKey, tweet_pkey, comment_alice2, comment_bump
+      )
+    });
+  });
+
+  describe("Edge Cases and Error Handling", async () => {
+    it("Should allow tweet author to react to their own tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const [reaction_pkey, reaction_bump] = getReactionAddress(bob.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.dislikeTweet().accounts(
+        {
+          reactionAuthor: bob.publicKey,
+          tweetReaction: reaction_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      // Tweet should now have 2 likes and 1 dislike (Alice+Charlie likes, Bob dislike)
+      await checkTweet(
+        program, tweet_pkey, bob.publicKey, topic_bob1, content_bob1, 2, 1, tweet_bump
+      )
+    });
+
+    it("Should allow tweet author to comment on their own tweet", async () => {
+      const [tweet_pkey, tweet_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      const bob_comment = "Thanks for the likes everyone!";
+      const [comment_pkey, comment_bump] = getCommentAddress(bob_comment, bob.publicKey, tweet_pkey, program.programId);
+
+      await program.methods.commentTweet(bob_comment).accounts(
+        {
+          commentAuthor: bob.publicKey,
+          comment: comment_pkey,
+          tweet: tweet_pkey,
+          systemProgram: anchor.web3.SystemProgram.programId
+        }
+      ).signers([bob]).rpc({ commitment: "confirmed" })
+
+      await checkComment(
+        program, comment_pkey, bob.publicKey, tweet_pkey, bob_comment, comment_bump
+      )
+    });
+
+    it("Should maintain correct final state across all tweets and reactions", async () => {
+      // Bob's first tweet should have: 2 likes, 1 dislike
+      const [tweet1_pkey, tweet1_bump] = getTweetAddress(topic_bob1, bob.publicKey, program.programId);
+      await checkTweet(program, tweet1_pkey, bob.publicKey, topic_bob1, content_bob1, 2, 1, tweet1_bump);
+
+      // Bob's second tweet should have: 1 like, 0 dislikes
+      const [tweet2_pkey, tweet2_bump] = getTweetAddress(topic_bob4, bob.publicKey, program.programId);
+      await checkTweet(program, tweet2_pkey, bob.publicKey, topic_bob4, content_bob4, 1, 0, tweet2_bump);
+
+      // Charlie's tweet should have: 0 likes, 0 dislikes
+      const [tweet3_pkey, tweet3_bump] = getTweetAddress(topic_bob1, charlie.publicKey, program.programId);
+      await checkTweet(program, tweet3_pkey, charlie.publicKey, topic_bob1, "Charlie's version", 0, 0, tweet3_bump);
+    });
+  });
+
+});
+
+
+async function airdrop(connection: any, address: any, amount = 1000000000) {
+  await connection.confirmTransaction(await connection.requestAirdrop(address, amount), "confirmed");
+}
+
+function getCommentAddress(comment_content: string, author: PublicKey, parent_tweet: PublicKey, programID: PublicKey) {
+  let hexString = crypto.createHash('sha256').update(comment_content, 'utf-8').digest('hex');
+  let content_seed = Uint8Array.from(Buffer.from(hexString, 'hex'));
+
+
+  return PublicKey.findProgramAddressSync(
+    [
+      anchor.utils.bytes.utf8.encode(COMMENT_SEED),
+      author.toBuffer(),
+      content_seed,
+      parent_tweet.toBuffer(),
+    ], programID);
+}
+
+function getTweetAddress(topic: string, author: PublicKey, programID: PublicKey) {
+  return PublicKey.findProgramAddressSync(
+    [
+      anchor.utils.bytes.utf8.encode(topic),
+      anchor.utils.bytes.utf8.encode(TWEET_SEED),
+      author.toBuffer()
+    ], programID);
+}
+
+function getReactionAddress(author: PublicKey, tweet: PublicKey, programID: PublicKey) {
+  return PublicKey.findProgramAddressSync(
+    [
+      anchor.utils.bytes.utf8.encode(TWEET_REACTION),
+      author.toBuffer(),
+      tweet.toBuffer(),
+    ], programID);
+}
+
+class SolanaError {
+  static contains(logs, error): boolean {
+    const match = logs?.filter(s => s.includes(error));
+    return Boolean(match?.length)
+  }
+}
+
+
+async function checkTweet(
+  program: anchor.Program<Twitter>,
+  tweet: PublicKey,
+  tweet_author?: PublicKey,
+  topic?: string,
+  content?: string,
+  likes?: number,
+  dislikes?: number,
+  bump?: number,
+) {
+  let tweetData = await program.account.tweet.fetch(tweet);
+
+  if (tweet_author) {
+    assert.strictEqual(tweetData.tweetAuthor.toString(), tweet_author.toString(), `Tweet author should be ${tweet_author.toString()} but was ${tweetData.tweetAuthor.toString()}`)
+  }
+  if (topic) {
+    assert.strictEqual(tweetData.topic, topic, `Tweet topic should be "${topic}" but was "${tweetData.topic}"`);
+  }
+  if (content) {
+    assert.strictEqual(tweetData.content, content, `Tweet content should be "${content}" but was "${tweetData.content}"`);
+  }
+  if (likes || likes == 0) {
+    assert.strictEqual(tweetData.likes.toString(), new anchor.BN(likes).toString(), `Tweet likes should be ${likes} but was ${tweetData.likes.toString()}`)
+  }
+  if (dislikes || dislikes == 0) {
+    assert.strictEqual(tweetData.dislikes.toString(), new anchor.BN(dislikes).toString(), `Tweet dislikes should be ${dislikes} but was ${tweetData.dislikes.toString()}`)
+  }
+  if (bump) {
+    assert.strictEqual(tweetData.bump.toString(), bump.toString(), `Tweet bump should be ${bump} but was ${tweetData.bump}`)
+  }
+}
+
+async function checkReaction(
+  program: anchor.Program<Twitter>,
+  reaction: PublicKey,
+  reaction_author?: PublicKey,
+  parent_tweet?: PublicKey,
+  bump?: number,
+) {
+  let reactionData = await program.account.reaction.fetch(reaction);
+
+  if (reaction_author) {
+    assert.strictEqual(reactionData.reactionAuthor.toString(), reaction_author.toString(), `Reaction author should be ${reaction_author.toString()} but was ${reactionData.reactionAuthor.toString()}`)
+  }
+  if (parent_tweet) {
+    assert.strictEqual(reactionData.parentTweet.toString(), parent_tweet.toString(), `Reaction parent tweet should be ${parent_tweet.toString()} but was ${reactionData.parentTweet.toString()}`);
+  }
+  if (bump) {
+    assert.strictEqual(reactionData.bump.toString(), bump.toString(), `Reaction bump should be ${bump} but was ${reactionData.bump}`)
+  }
+}
+
+
+async function checkComment(
+  program: anchor.Program<Twitter>,
+  comment: PublicKey,
+  comment_author?: PublicKey,
+  parent_tweet?: PublicKey,
+  content?: string,
+  bump?: number,
+) {
+  let commentnData = await program.account.comment.fetch(comment);
+
+  if (comment_author) {
+    assert.strictEqual(commentnData.commentAuthor.toString(), comment_author.toString(), `Comment author should be ${comment_author.toString()} but was ${commentnData.commentAuthor.toString()}`)
+  }
+  if (parent_tweet) {
+    assert.strictEqual(commentnData.parentTweet.toString(), parent_tweet.toString(), `Comment parent tweet should be ${parent_tweet.toString()} but was ${commentnData.parentTweet.toString()}`)
+  }
+  if (content) {
+    assert.strictEqual(commentnData.content, content, `Comment content should be "${content}" but was "${commentnData.content}"`);
+  }
+  if (bump) {
+    assert.strictEqual(commentnData.bump.toString(), bump.toString(), `Comment bump should be ${bump} but was ${commentnData.bump}`)
+  }
+}
+</file>
+
+<file path=".gitignore">
+.anchor
+.DS_Store
+target
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+</file>
+
+<file path=".yarnrc.yml">
+nodeLinker: node-modules
+</file>
+
+<file path="Anchor.toml">
+[toolchain]
+anchor_version = "0.31.1"
+solana_version = "2.2.12"
+
+[features]
+seeds = false
+skip-lint = false
+[programs.localnet]
+twitter = "F6NKeaoPbchYnbcJZ5YSAqfMcHuP7GLExTuDK3qmgtgW"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "Localnet"
+wallet = "./payer.json"
+
+[scripts]
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
+</file>
+
+<file path="Cargo.toml">
+[workspace]
+members = [
+    "programs/*"
+]
+resolver = "2"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+[profile.release.build-override]
+opt-level = 3
+incremental = false
+codegen-units = 1
+</file>
+
+<file path="package.json">
+{
+    "scripts": {
+        "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
+        "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check"
+    },
+    "dependencies": {
+        "@coral-xyz/anchor": "0.31.1",
+        "@solana/web3.js": "1.95.4"
+    },
+    "devDependencies": {
+        "@types/bn.js": "5.1.6",
+        "@types/chai": "5.0.1",
+        "@types/mocha": "10.0.9",
+        "chai": "4.3.7",
+        "mocha": "10.8.2",
+        "prettier": "3.3.3",
+        "ts-mocha": "10.0.0",
+        "typescript": "5.6.3"
+    },
+    "type": "module"
+}
+</file>
+
+<file path="payer.json">
+[192,103,236,108,47,142,27,51,75,21,61,11,48,64,79,93,76,54,145,82,198,212,224,47,6,162,44,227,42,69,171,108,12,139,42,98,65,177,49,176,92,254,111,198,198,141,71,134,66,232,232,29,246,148,74,4,58,9,222,99,216,255,133,110]
+</file>
+
+<file path="tsconfig.json">
+{
+            "compilerOptions": {
+              "types": ["mocha", "chai"],
+              "typeRoots": ["./node_modules/@types"],
+              "lib": ["es2015"],
+              "module": "commonjs",
+              "target": "es6",
+              "esModuleInterop": true
+            }
+          }
+</file>
+
+<file path="programs/twitter/src/lib.rs">
+#![allow(unexpected_cfgs)]
+
+//===============================================================================
+///
+/// TWITTER PROGRAM TASK
+///
+/// This is a decentralized Twitter-like program built on Solana that allows users to:
+/// - Create tweets with topics and content
+/// - Add reactions (likes/dislikes) to tweets
+/// - Comment on tweets
+/// - Remove their own reactions and comments
+///
+/// INSTRUCTIONS:
+/// Complete the implementation of all instructions by filling in the TODOs.
+/// Each instruction file contains specific requirements and constraints to implement.
+///
+/// GENERAL HINTS:
+/// - Use constants from states.rs (TOPIC_LENGTH, CONTENT_LENGTH, etc.)
+/// - Use available errors from errors.rs for validation
+/// - Follow the PDA seed patterns shown below for account derivation
+/// - Validate input lengths before processing
+/// - Set all required account fields including bump values
+/// - Imports
+///
+/// SEEDS:
+/// - Tweet: [topic.as_bytes(), TWEET_SEED.as_bytes(), tweet_authority.key().as_ref()]
+/// - TweetReaction: [TWEET_REACTION_SEED.as_bytes(), reaction_author.key().as_ref(), tweet.key().as_ref()]
+/// - Comment: [COMMENT_SEED.as_bytes(), comment_author.key().as_ref(), {hash(comment.content.as_bytes()).to_bytes().as_ref()}, comment.parent_tweet.key().as_ref()]
+///
+/// GOOD LUCK!
+///
+///===============================================================================
+use crate::instructions::*;
+use anchor_lang::prelude::*;
+
+pub mod errors;
+pub mod instructions;
+pub mod states;
+
+declare_id!("F6NKeaoPbchYnbcJZ5YSAqfMcHuP7GLExTuDK3qmgtgW");
+
+#[program]
+pub mod twitter {
+
+    use super::*;
+
+    pub fn initialize(ctx: Context<InitializeTweet>, topic: String, content: String) -> Result<()> {
+        initialize_tweet(ctx, topic, content)
+    }
+    pub fn like_tweet(ctx: Context<AddReactionContext>) -> Result<()> {
+        add_reaction(ctx, states::ReactionType::Like)
+    }
+    pub fn dislike_tweet(ctx: Context<AddReactionContext>) -> Result<()> {
+        add_reaction(ctx, states::ReactionType::Dislike)
+    }
+    pub fn reaction_remove(ctx: Context<RemoveReactionContext>) -> Result<()> {
+        remove_reaction(ctx)
+    }
+    pub fn comment_tweet(ctx: Context<AddCommentContext>, comment_content: String) -> Result<()> {
+        add_comment(ctx, comment_content)
+    }
+    pub fn comment_remove(ctx: Context<RemoveCommentContext>) -> Result<()> {
+        remove_comment(ctx)
+    }
+}
+</file>
+
+<file path="README.md">
+[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/5Tz5lNe7)
+![School of Solana](https://github.com/Ackee-Blockchain/school-of-solana/blob/master/.banner/banner.png?raw=true)
+
+Welcome to **Task 4** of the **School of Solana Season 8**.
+
+## 📚Task 4
+This time, you'll implement a **decentralized Twitter-like program** that allows users to create tweets, add reactions (likes/dislikes), comment on tweets, and remove their own reactions and comments.
+
+## Task Overview
+
+Your task is to complete the implementation of five key instructions in the Twitter program:
+
+- **`initialize_tweet`** - Create tweets with topics and content
+- **`add_reaction`** - Add likes or dislikes to tweets  
+- **`remove_reaction`** - Remove user's own reactions from tweets
+- **`add_comment`** - Add comments to tweets
+- **`remove_comment`** - Remove user's own comments from tweets
+
+Each instruction file contains detailed requirements and constraints to guide your implementation.
+
+## Project Structure
+
+Your workspace contains these key files in the `programs/twitter/src` directory:
+
+- **`lib.rs`** - Main program module with task instructions and helpful hints
+- **`instructions/`** - Instruction implementations
+  - **`initialize_tweet.rs`** - Tweet creation implementation
+  - **`add_reaction.rs`** - Add reaction implementation
+  - **`remove_reaction.rs`** - Remove reaction implementation
+  - **`add_comment.rs`** - Add comment implementation
+  - **`remove_comment.rs`** - Remove comment implementation
+- **`states.rs`** - Account structures and constants
+- **`errors.rs`** - Custom error definitions
+
+## How It Works
+
+1. **Creating Tweets**: Users create tweets with a topic (up to 32 bytes) and content (up to 500 bytes). The topic serves as part of the PDA seeds, allowing users to create multiple tweets.
+
+2. **Adding Reactions**: Users can like or dislike tweets. Each reaction creates a new PDA account with seeds designed to prevent multiple reactions per user per tweet.
+
+3. **Adding Comments**: Users can comment on tweets with content up to 500 bytes. The comment content hash is used in the PDA seeds for unique identification.
+
+4. **Removing Reactions/Comments**: Users can remove their own reactions and comments, which closes the accounts and returns rent.
+
+## Submission Process
+
+1. Complete the **TODO sections** in the instruction files.
+2. Test your solution using the provided test suite.
+3. To submit your answers, push your changes to the **main** branch in **this** repository.
+
+>[!IMPORTANT]
+>**Only modify code where you find TODO comments.** Do not commit changes to other files as it can make the evaluation process more difficult.
+
+### Deadline
+The deadline for this task is **Wednesday, November 5th, at 23:59 UTC**.
+
+>[!CAUTION]
+>Note that we will not accept submissions after the deadline.
+
+## Evaluation Criteria
+
+>[!IMPORTANT]
+>Your submission must pass **100%** of the provided test suite in order to pass this task.
+
+## Getting Started
+
+### Prerequisites
+For this task you need:
+- [Rust installed](https://www.rust-lang.org/tools/install)
+    - Make sure to use stable version:
+    ```bash
+    rustup default stable
+    ```
+- [Solana installed](https://docs.solana.com/cli/install-solana-cli-tools)
+    - Use v2.2.12
+    - After you have Solana-CLI installed, you can switch between versions using:
+    ```bash
+    agave-install init 2.2.12
+    ```
+
+- [Anchor installed](https://www.anchor-lang.com/docs/installation)
+    - Use v0.31.1
+    - After you have Anchor installed, you can switch between versions using:
+    ```bash
+    avm use 0.31.1
+    ```
+
+### Development Commands
+
+**Install dependencies:**
+```bash
+yarn install
+```
+
+**Build the project:**
+```bash
+anchor build
+```
+
+**Test your implementation:**
+```bash
+anchor test
+```
+
+### Hints and Useful Links
+
+[Account Model](https://solana.com/docs/core/accounts)
+
+[Anchor Framework Documentation](https://www.anchor-lang.com/)
+
+-----
+
+### Need help?
+>[!TIP]
+>If you have any questions, feel free to reach out to us on [Discord](https://discord.gg/z3JVuZyFnp).
+</file>
+
+<file path="programs/twitter/src/instructions/remove_comment.rs">
+//-------------------------------------------------------------------------------
+///
+/// TASK: Implement the remove comment functionality for the Twitter program
+///
+/// Requirements:
+/// - Close the comment account and return rent to comment author
+///
+/// NOTE: No implementation logic is needed in the function body - this
+/// functionality is achieved entirely through account constraints!
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+
+use crate::states::*;
+
+pub fn remove_comment(_ctx: Context<RemoveCommentContext>) -> Result<()> {
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct RemoveCommentContext<'info> {
+    #[account(mut)]
+    pub comment_author: Signer<'info>,
+    #[account(mut,
+        close = comment_author,
+        has_one = comment_author
+    )]
+    pub comment: Account<'info, Comment>,
+}
+</file>
+
+<file path="programs/twitter/src/instructions/remove_reaction.rs">
+//-------------------------------------------------------------------------------
+///
+/// TASK: Implement the remove reaction functionality for the Twitter program
+///
+/// Requirements:
+/// - Verify that the tweet reaction exists and belongs to the reaction author
+/// - Decrement the appropriate counter (likes or dislikes) on the tweet
+/// - Close the tweet reaction account and return rent to reaction author
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+
+use crate::errors::TwitterError;
+use crate::states::*;
+
+pub fn remove_reaction(ctx: Context<RemoveReactionContext>) -> Result<()> {
+    match ctx.accounts.tweet_reaction.reaction {
+        ReactionType::Like => {
+            ctx.accounts.tweet.likes = ctx
+                .accounts
+                .tweet
+                .likes
+                .checked_sub(1)
+                .ok_or(TwitterError::MinLikesReached)?;
+        }
+        ReactionType::Dislike => {
+            ctx.accounts.tweet.dislikes = ctx
+                .accounts
+                .tweet
+                .dislikes
+                .checked_sub(1)
+                .ok_or(TwitterError::MinDislikesReached)?;
+        }
+    }
+
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct RemoveReactionContext<'info> {
+    #[account(mut)]
+    pub reaction_author: Signer<'info>,
+    #[account(
+        mut,
+        close = reaction_author,
+        has_one = reaction_author,
+    )]
+    pub tweet_reaction: Account<'info, Reaction>,
+    #[account(mut)]
+    pub tweet: Account<'info, Tweet>,
+}
+</file>
+
+<file path="programs/twitter/src/instructions/add_comment.rs">
+//-------------------------------------------------------------------------------
+///
+/// TASK: Implement the add comment functionality for the Twitter program
+///
+/// Requirements:
+/// - Validate that comment content doesn't exceed maximum length
+/// - Initialize a new comment account with proper PDA seeds
+/// - Set comment fields: content, author, parent tweet, and bump
+/// - Use content hash in PDA seeds for unique comment identification
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+use anchor_lang::solana_program::hash::hash;
+
+use crate::errors::TwitterError;
+use crate::states::*;
+
+pub fn add_comment(ctx: Context<AddCommentContext>, comment_content: String) -> Result<()> {
+    if comment_content.len() > CONTENT_LENGTH {
+        return Err(TwitterError::CommentTooLong.into());
+    }
+    let comment_author = ctx.accounts.comment_author.key();
+    let parent_tweet = ctx.accounts.tweet.key();
+    let content = comment_content;
+    let bump = ctx.bumps.comment;
+    let comment = Comment {
+        comment_author,
+        parent_tweet,
+        content,
+        bump,
+    };
+
+    ctx.accounts.comment.set_inner(comment);
+
+    Ok(())
+}
+
+#[derive(Accounts)]
+#[instruction(comment_content: String)]
+pub struct AddCommentContext<'info> {
+    #[account(mut)]
+    pub comment_author: Signer<'info>,
+    #[account(
+        init,
+        payer = comment_author,
+        space = 8 + Comment::INIT_SPACE,
+        seeds =
+            [
+                COMMENT_SEED.as_bytes(),
+                comment_author.key().as_ref(),
+                {hash(comment_content.as_bytes()).to_bytes().as_ref()},
+                tweet.key().as_ref()
+            ],
+        bump
+    )]
+    pub comment: Account<'info, Comment>,
+    pub tweet: Account<'info, Tweet>,
+    pub system_program: Program<'info, System>,
+}
+</file>
+
+<file path="programs/twitter/src/instructions/add_reaction.rs">
+//-------------------------------------------------------------------------------
+///
+/// TASK: Implement the add reaction functionality for the Twitter program
+///
+/// Requirements:
+/// - Initialize a new reaction account with proper PDA seeds
+/// - Increment the appropriate counter (likes or dislikes) on the tweet
+/// - Set reaction fields: type, author, parent tweet, and bump
+/// - Handle both Like and Dislike reaction types
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+
+use crate::errors::TwitterError;
+use crate::states::*;
+
+pub fn add_reaction(ctx: Context<AddReactionContext>, reaction: ReactionType) -> Result<()> {
+    match reaction {
+        ReactionType::Like => {
+            ctx.accounts.tweet.likes = ctx
+                .accounts
+                .tweet
+                .likes
+                .checked_add(1)
+                .ok_or(TwitterError::MaxLikesReached)?;
+        }
+        ReactionType::Dislike => {
+            ctx.accounts.tweet.dislikes = ctx
+                .accounts
+                .tweet
+                .dislikes
+                .checked_add(1)
+                .ok_or(TwitterError::MaxDislikesReached)?;
+        }
+    };
+    let reaction = Reaction {
+        reaction_author: ctx.accounts.reaction_author.key(),
+        parent_tweet: ctx.accounts.tweet.key(),
+        reaction,
+        bump: ctx.bumps.tweet_reaction,
+    };
+    ctx.accounts.tweet_reaction.set_inner(reaction);
+
+    Ok(())
+}
+
+#[derive(Accounts)]
+pub struct AddReactionContext<'info> {
+    #[account(mut)]
+    pub reaction_author: Signer<'info>,
+    #[account(
+        init,
+        payer = reaction_author,
+        space = 8 + Reaction::INIT_SPACE,
+        seeds = [
+            TWEET_REACTION_SEED.as_bytes(),
+            reaction_author.key().as_ref(),
+            tweet.key().as_ref()
+        ],
+        bump
+    )]
+    pub tweet_reaction: Account<'info, Reaction>,
+    #[account(mut)]
+    pub tweet: Account<'info, Tweet>,
+    pub system_program: Program<'info, System>,
+}
+</file>
+
+<file path="programs/twitter/src/instructions/initialize_tweet.rs">
+//-------------------------------------------------------------------------------
+///
+/// TASK: Implement the initialize tweet functionality for the Twitter program
+///
+/// Requirements:
+/// - Validate that topic and content don't exceed maximum lengths
+/// - Initialize a new tweet account with proper PDA seeds
+/// - Set tweet fields: topic, content, author, likes, dislikes, and bump
+/// - Initialize counters (likes and dislikes) to zero
+/// - Use topic in PDA seeds for tweet identification
+///
+///-------------------------------------------------------------------------------
+use anchor_lang::prelude::*;
+
+use crate::errors::TwitterError;
+use crate::states::*;
+
+pub fn initialize_tweet(
+    ctx: Context<InitializeTweet>,
+    topic: String,
+    content: String,
+) -> Result<()> {
+    if topic.len() > TOPIC_LENGTH {
+        return Err(TwitterError::TopicTooLong.into());
+    }
+    if content.len() > CONTENT_LENGTH {
+        return Err(TwitterError::ContentTooLong.into());
+    }
+    let tweet_author = ctx.accounts.tweet_authority.key();
+    let topic = topic.clone();
+    let content = content.clone();
+    let likes = 0;
+    let dislikes = 0;
+    let bump = ctx.bumps.tweet;
+    msg!(
+        "Initialized tweet with topic: {} and content: {}",
+        topic,
+        content
+    );
+    let tweet = Tweet {
+        tweet_author,
+        topic,
+        content,
+        likes,
+        dislikes,
+        bump,
+    };
+    ctx.accounts.tweet.set_inner(tweet);
+
+    Ok(())
+}
+
+#[derive(Accounts)]
+#[instruction(topic: String)]
+pub struct InitializeTweet<'info> {
+    #[account(mut)]
+    pub tweet_authority: Signer<'info>,
+    #[account(
+        init,
+        payer = tweet_authority,
+        space = 8 + Tweet::INIT_SPACE,
+        seeds = [topic.as_bytes(), TWEET_SEED.as_bytes(), tweet_authority.key().as_ref()],
+        bump
+    )]
+    pub tweet: Account<'info, Tweet>,
+    pub system_program: Program<'info, System>,
+}
+</file>
+
+</files>

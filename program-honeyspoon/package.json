@@ -1,0 +1,46 @@
+{
+  "name": "deep-sea-diver",
+  "version": "1.0.0",
+  "description": "Deep Sea Diver game on Solana blockchain",
+  "private": true,
+  "scripts": {
+    "build:contract": "cd anchor_project/the_fool && anchor build",
+    "deploy:localnet": "cd anchor_project/the_fool && anchor deploy",
+    "init:localnet": "cd anchor_project/the_fool && npm run init-localnet",
+    "test:chain": "cd frontend/the_fool && npm run test:chain",
+    "test:contract": "cd anchor_project/the_fool && npm test",
+    "test:frontend": "cd frontend/the_fool && npm test",
+    "logs": "solana logs --url localhost",
+    "clean": "pkill -9 solana-test-validator; rm -rf test-ledger; cd anchor_project/the_fool && npm run clean",
+    "sync-idl": "./scripts/sync-idl.sh",
+    "anchor:build": "cd anchor_project/the_fool && anchor build && cd ../.. && npm run sync-idl",
+    "anchor:deploy": "cd anchor_project/the_fool && anchor deploy",
+    "anchor:test": "cd anchor_project/the_fool && anchor test",
+    "frontend:dev": "cd frontend/the_fool && npm run dev",
+    "frontend:build": "cd frontend/the_fool && npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/deep-sea-diver"
+  },
+  "keywords": [
+    "solana",
+    "blockchain",
+    "game",
+    "anchor",
+    "nextjs"
+  ],
+  "author": "",
+  "license": "MIT",
+  "workspaces": [
+    "frontend/the_fool",
+    "anchor_project/the_fool"
+  ],
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "devDependencies": {
+    "ts-node": "^10.9.2"
+  }
+}
